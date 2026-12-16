@@ -1,0 +1,132 @@
+"""Official-subset numbers for the single-checkpoint rows of the ablation table. Read-only.
+
+    bash slurm/ablation_rows.sh            # on Aire, login node
+
+Rows 2 and 4 are the ones to fill. Rows 1 and 3 are already published in
+docs/RESULTS_20261011_ABLATION_CAPTION_DATA.md and are recomputed here as a check on the
+frame list and the files. Every test result found is printed, with its step and prompt; the
+script does not pick one. A root that cannot be read is reported, because an unreadable
+directory on Aire looks the same as an empty one.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import re
+import statistics as st
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+METRICS = ("abs_rel", "rmse", "a1")
+ENVS = ("test_day", "test_night", "test_rain")
+RUNS = {  # ablation row -> training run
+    1: "sd2_nocap_s43",
+    2: "sd2_cap_s43",
+    3: "sd2_cap_pct_logtn_s43",
+    4: "sd2_cap_pct_logtn_img_l0100_s43",
+}
+KNOWN = {  # (row, env) -> step, official-subset AbsRel / RMSE / a1 already on record
+    (1, "test_day"): (20000, .08260, 3.85975, .92163),
+    (1, "test_night"): (20000, .08832, 3.81006, .92027),
+    (1, "test_rain"): (20000, .10751, 4.63895, .87531),
+    (3, "test_day"): (18000, .07368, 2.9240, .94530),
+    (3, "test_night"): (18000, .07626, 2.6393, .94820),
+    (3, "test_rain"): (18000, .09654, 3.5378, .90985),
+}
+TOLERANCE = (1e-4, 1e-3, 1e-4)
+
+
+def test_results(root: Path, run: str) -> list[tuple[int, str, Path]]:
+    """(step, prompt, per-sample CSV) of every test evaluation of exactly this run."""
+    pattern = re.compile(re.escape(run) + r"_test_[0-9a-f]{8}_s(\d+)_(\w+)")
+    found = []
+    for name in sorted(os.listdir(root)):
+        match = pattern.fullmatch(name)
+        if match:
+            found += [(int(match[1]), match[2], path)
+                      for path in sorted((root / name).glob("eval_*_per_sample.csv"))]
+    return found
+
+
+def score(path: Path, official: dict[str, set[str]]) -> tuple[str, int, tuple[float, ...]]:
+    """Which test condition the file covers, frames used, and their mean metrics."""
+    with path.open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    ids = {row["id"] for row in rows}
+    if len(ids) != len(rows):
+        raise ValueError(f"{path}: duplicate frame ids")
+    env = max(official, key=lambda name: len(ids & official[name]))
+    subset = [row for row in rows if row["id"] in official[env]]
+    if not subset:
+        raise ValueError(f"{path}: no official test frame")
+    return env, len(subset), tuple(st.mean(float(r[m]) for r in subset) for m in METRICS)
+
+
+def verdict(row: int, env: str, step: int, prompt: str, values) -> str:
+    known = KNOWN.get((row, env))
+    if known is None or known[0] != step or prompt != ("empty" if row == 1 else "correct"):
+        return ""
+    same = all(abs(a - b) <= t for a, b, t in zip(values, known[1:], TOLERANCE))
+    return "matches record" if same else f"!! DIFFERS from record {known[1:]}"
+
+
+def report(roots: list[Path], official: dict[str, set[str]]) -> int:
+    readable, status = [], 0
+    for root in roots:
+        try:
+            os.listdir(root)
+            readable.append(root)
+        except OSError as error:
+            print(f"[root] cannot read {root}: {error.strerror}")
+    for row, run in RUNS.items():
+        print(f"\n=== row {row}: {run}")
+        seen, covered = set(), set()
+        for root in readable:
+            for step, prompt, path in test_results(root, run):
+                try:
+                    env, count, values = score(path, official)
+                except (OSError, ValueError, KeyError) as error:
+                    print(f"  !! skipped {path}: {error}")
+                    continue
+                key = (env, step, prompt, path.name, values)
+                if key in seen:  # the same result copied between accounts
+                    continue
+                seen.add(key)
+                covered.add(env)
+                note = verdict(row, env, step, prompt, values)
+                status |= note.startswith("!!")
+                space = path.name.removeprefix("eval_eval").removesuffix("_per_sample.csv").strip("_")
+                print(f"  {env:<10} s{step:<6} {prompt:<8} {values[0]:.5f} / {values[1]:.4f} / {values[2]:.5f}"
+                      f"  ({count}/{len(official[env])} frames, {space or 'raw'})  {note}")
+        if covered != set(ENVS):
+            print(f"  missing: {', '.join(e for e in ENVS if e not in covered)}")
+            for root in readable:
+                val = [n for n in sorted(os.listdir(root)) if n.startswith(run + "_val_")]
+                train = root.parent / "iris_ms2" / run
+                try:
+                    weights = sorted(p.name for p in train.glob("checkpoint-*"))
+                except OSError:
+                    weights = []
+                if val or weights:
+                    print(f"  {root.parent}: {len(val)} val result(s) {val[:3]}, checkpoints {weights}")
+    return int(status)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--ms2-root", type=Path, required=True)
+    parser.add_argument("--eval-root", type=Path, nargs="+", required=True)
+    args = parser.parse_args()
+    from tools.run_ms2_supdepth_baselines import official_frames
+    official = {env: {f["id"] for f in official_frames(args.ms2_root, env, 10)} for env in ENVS}
+    return report(args.eval_root, official)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
