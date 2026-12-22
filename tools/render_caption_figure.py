@@ -41,6 +41,9 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--errors", action="store_true")
     parser.add_argument("--error-max", type=float, default=0.4)
+    parser.add_argument("--panels-dir", type=Path,
+                        help="Also save every panel alone at native 640x256, for hand-laid figures "
+                             "such as the intro teaser: <cond>_<frame>_<row>.png")
     parser.add_argument("--width-in", type=float, default=7.16)
     parser.add_argument("--box", action="append", default=[],
                         help="col:x0,y0,x1,y1 in 0-1 image fractions, column from 0. Drawn on "
@@ -90,6 +93,11 @@ def main() -> None:
                 rgb = err_cmap(np.clip(e_grown / args.error_max, 0, 1))[..., :3]
                 rgb[~e_mask] = 0.5
                 panels.append(rgb)
+        if args.panels_dir:
+            args.panels_dir.mkdir(parents=True, exist_ok=True)
+            for name, img in zip(("thermal", "lidar", "nocap", "cap", "error_nocap", "error_cap"), panels):
+                Image.fromarray((np.clip(img, 0, 1) * 255).round().astype(np.uint8)).save(
+                    args.panels_dir / f"{cond}_{fid}_{name}.png")
         n = titles_seen.get(cond, 0) + 1
         titles_seen[cond] = n
         for r, img in enumerate(panels):
