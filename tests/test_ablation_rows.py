@@ -97,6 +97,20 @@ class AblationRowsTest(unittest.TestCase):
             _, out = run([root])
         self.assertIn("lowest AbsRel at s8000", out)
 
+    def test_stage_rows_read_unrounded_official_means(self):
+        with tempfile.TemporaryDirectory() as base:
+            for cond, key in (("day", "d0"), ("night", "n0"), ("rain", "r0")):
+                for stage in ("start", "selected"):
+                    write(Path(base) / "iris_l100_avg_decoder_v1" / "run_ab" / "train" / f"test_{stage}_v1",
+                          cond, {key: (.0880451, 3.1869, .9585501), "x9": (9, 9, 0)}, tag="frame_frames.csv")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rows.stage_rows(Path(base), OFFICIAL)
+        text = out.getvalue()
+        self.assertIn("row 6 (final, caption)", text)
+        self.assertIn("0.0880451 / 3.186900 / 0.9585501", text)
+        self.assertIn("0 tested run(s)", text)  # the empty-caption experiment is absent here
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,4 +7,5 @@ export IRIS_MANIFEST_DIR="${IRIS_MANIFEST_DIR:-$F/manifests/sequence_level_inter
 source "${IRIS_REPO:-$HOME/Iris}/slurm/common.sh"
 cd "$IRIS_REPO"
 python -u tools/ablation_rows.py --ms2-root "$IRIS_MS2_ROOT" \
-    --eval-root "$IRIS_RUNS/eval" "$F/runs/eval" /mnt/scratch/sc23sz/runs/eval
+    --eval-root "$IRIS_RUNS/eval" "$F/runs/eval" /mnt/scratch/sc23sz/runs/eval \
+    --stage-base "$IRIS_RUNS/outputs/lotus_line_v2"

@@ -127,7 +127,7 @@ def report(roots: list[Path], official: dict[str, set[str]]) -> int:
                 note = verdict(row, env, step, prompt, values)
                 status |= note.startswith("!!")
                 space = path.name.removeprefix("eval_eval").removesuffix("_per_sample.csv").strip("_")
-                print(f"  {env:<10} s{step:<6} {prompt:<8} {values[0]:.5f} / {values[1]:.4f} / {values[2]:.5f}"
+                print(f"  {env:<10} s{step:<6} {prompt:<8} {values[0]:.7f} / {values[1]:.6f} / {values[2]:.7f}"
                       f"  ({count}/{len(official[env])} frames, {space or 'raw'})  {note}")
         prompt = "empty" if "nocap" in run else "correct"
         shown = False
@@ -163,17 +163,44 @@ def report(roots: list[Path], official: dict[str, set[str]]) -> int:
     return int(status)
 
 
+STAGES = {  # final-model rows: decoder experiment -> its two tested stages
+    "iris_l100_avg_decoder_v1": {"start": "row 5 (averaged, caption)", "selected": "row 6 (final, caption)"},
+    "iris_l100_nocap_avg_decoder_v1": {"start": "averaged, empty caption", "selected": "row 7 (final, empty caption)"},
+}
+
+
+def stage_rows(base: Path, official: dict[str, set[str]]) -> None:
+    """Rows 5-7 straight from the per-frame CSVs the stage tests wrote, official subset, unrounded."""
+    for experiment, stages in STAGES.items():
+        runs = [r for r in sorted((base / experiment).glob("run_*"))
+                if (r / "train" / "test_selected_v1").is_dir()]
+        print(f"\n=== {experiment}: {len(runs)} tested run(s) {[r.name for r in runs]}")
+        for run in runs:
+            for stage, label in stages.items():
+                for cond in ("day", "night", "rain"):
+                    path = run / "train" / f"test_{stage}_v1" / cond / "frame_frames.csv"
+                    if not path.is_file():
+                        print(f"  {label:<30} {cond:<5} missing {path}")
+                        continue
+                    env, count, v = score(path, official)
+                    print(f"  {label:<30} {env:<10} {v[0]:.7f} / {v[1]:.6f} / {v[2]:.7f}  ({count}/{len(official[env])} frames)")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ms2-root", type=Path, required=True)
     parser.add_argument("--eval-root", type=Path, nargs="+", required=True)
+    parser.add_argument("--stage-base", type=Path, help="$IRIS_RUNS/outputs/lotus_line_v2, for rows 5-7")
     args = parser.parse_args()
     from tools.run_ms2_supdepth_baselines import official_frames
     print("[start] listing the official test frames ...", flush=True)
     official = {env: {f["id"] for f in official_frames(args.ms2_root, env, 10)} for env in ENVS}
     print(f"[start] {', '.join(f'{e} {len(v)}' for e, v in official.items())}; scanning results "
           "(reads every per-frame CSV, can take a few minutes)", flush=True)
-    return report(args.eval_root, official)
+    status = report(args.eval_root, official)
+    if args.stage_base:
+        stage_rows(args.stage_base, official)
+    return status
 
 
 if __name__ == "__main__":
