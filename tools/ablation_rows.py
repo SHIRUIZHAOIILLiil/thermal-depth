@@ -33,7 +33,7 @@ RUNS = {  # ablation row -> training run
     4: "sd2_cap_pct_logtn_img_l0100_s43",
     # caption table, log line, two seeds (docs/RESULTS_20260921_LOG_LINE.md, full-frame only so far;
     # seed 42 selected s16000, seed 43 s18000; caption seed 43 is row 3 above)
-    "caption s42": "sd2_cap_pct_logtn"  # seed 42 runs carry no suffix,
+    "caption s42": "sd2_cap_pct_logtn",  # seed 42 runs carry no suffix
     "no caption s42": "sd2_nocap_pct_logtn",
     "no caption s43": "sd2_nocap_pct_logtn_s43",
 }

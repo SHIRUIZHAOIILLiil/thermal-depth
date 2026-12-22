@@ -81,6 +81,14 @@ class AblationRowsTest(unittest.TestCase):
         self.assertIn("lowest AbsRel at s8000", out)
         self.assertNotIn("0.01000", out)
 
+    def test_other_entries_listed_when_no_val_curve(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "sd2_cap_s43_test_aaaaaaaa_s8000_correct", {"d0": (.1, 2, .9)})
+            write(root, "sd2_cap_s43_valfull_s8000", {"v0": (.1, 2, .9)})
+            _, out = run([root])
+        self.assertIn("no val curve; other entries", out)
+        self.assertIn("sd2_cap_s43_valfull_s8000", out)
+
 
 if __name__ == "__main__":
     unittest.main()
