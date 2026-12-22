@@ -70,6 +70,17 @@ class AblationRowsTest(unittest.TestCase):
             _, out = run([a, b])
         self.assertEqual(out.count("s16000"), 1)
 
+    def test_val_curve_marks_lowest_step(self):
+        with tempfile.TemporaryDirectory() as root:
+            for step, value in ((4000, .09), (8000, .08), (12000, .085)):
+                write(root, f"sd2_cap_s43_val_aaaaaaaa_stride4_correct_s{step}", {"v0": (value, 3, .9)})
+            write(root, "sd2_cap_s43_val_aaaaaaaa_stride4_empty_s4000", {"v0": (.01, 3, .9)})
+            write(root, "sd2_cap_s43_test_aaaaaaaa_s8000_correct", {"d0": (.1, 2, .9)})
+            _, out = run([root])
+        self.assertIn("s8000 0.08000*", out)
+        self.assertIn("lowest AbsRel at s8000", out)
+        self.assertNotIn("0.01000", out)
+
 
 if __name__ == "__main__":
     unittest.main()

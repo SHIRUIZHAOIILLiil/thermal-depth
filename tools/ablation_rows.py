@@ -60,6 +60,23 @@ def test_results(root: Path, run: str) -> list[tuple[int, str, Path]]:
     return found
 
 
+def val_curve(root: Path, run: str) -> dict[tuple[str, str], dict[int, float]]:
+    """(prompt, alignment) -> {step: mean AbsRel over all val frames} for this run's val results."""
+    pattern = re.compile(re.escape(run) + r"_val_[0-9a-f]{8}_stride\d+_(\w+)_s(\d+)")
+    curves: dict[tuple[str, str], dict[int, float]] = {}
+    for name in sorted(os.listdir(root)):
+        match = pattern.fullmatch(name)
+        if not match:
+            continue
+        for path in sorted((root / name).glob("eval_*_per_sample.csv")):
+            with path.open(encoding="utf-8") as handle:
+                values = [float(r["abs_rel"]) for r in csv.DictReader(handle)]
+            space = path.name.removeprefix("eval_eval").removesuffix("_per_sample.csv").strip("_") or "raw"
+            if values:
+                curves.setdefault((match[1], space), {})[int(match[2])] = st.mean(values)
+    return curves
+
+
 def score(path: Path, official: dict[str, set[str]]) -> tuple[str, int, tuple[float, ...]]:
     """Which test condition the file covers, frames used, and their mean metrics."""
     with path.open(encoding="utf-8") as handle:
@@ -110,6 +127,15 @@ def report(roots: list[Path], official: dict[str, set[str]]) -> int:
                 space = path.name.removeprefix("eval_eval").removesuffix("_per_sample.csv").strip("_")
                 print(f"  {env:<10} s{step:<6} {prompt:<8} {values[0]:.5f} / {values[1]:.4f} / {values[2]:.5f}"
                       f"  ({count}/{len(official[env])} frames, {space or 'raw'})  {note}")
+        prompt = "empty" if "nocap" in run else "correct"
+        for root in readable:
+            for (p_name, space), curve in val_curve(root, run).items():
+                if p_name != prompt or len(curve) < 2:
+                    continue
+                best = min(curve, key=curve.get)
+                print(f"  val ({prompt}, {space}): " + "  ".join(
+                    f"s{k} {v:.5f}{'*' if k == best else ''}" for k, v in sorted(curve.items()))
+                    + f"   -> lowest AbsRel at s{best}")
         if covered != set(ENVS):
             print(f"  missing: {', '.join(e for e in ENVS if e not in covered)}")
             for root in readable:
