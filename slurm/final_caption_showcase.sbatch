@@ -29,4 +29,5 @@ B="$(basename "$OUT")"
 tar czf "$B.tar.gz" "$B/inputs" "$B/frames.jsonl" "$B"/rank_*.txt "$B/selfcheck.txt" \
     "$B/cap/raw_predictions" "$B/nocap/raw_predictions"
 echo "[showcase] bundle $(pwd)/$B.tar.gz ($(du -h "$B.tar.gz" | cut -f1)), exit $status"
+echo "[showcase] send it: bash ~/Iris/slurm/push_bundle.sh $(pwd)/$B.tar.gz"
 exit $status
