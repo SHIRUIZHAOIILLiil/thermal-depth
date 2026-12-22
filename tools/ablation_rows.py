@@ -62,7 +62,9 @@ def test_results(root: Path, run: str) -> list[tuple[int, str, Path]]:
 
 def val_curve(root: Path, run: str) -> dict[tuple[str, str], dict[int, float]]:
     """(prompt, alignment) -> {step: mean AbsRel over all val frames} for this run's val results."""
-    pattern = re.compile(re.escape(run) + r"_val_[0-9a-f]{8}_stride\d+_(\w+)_s(\d+)")
+    # newer: <run>_val_<hash>_stride4_<prompt>_s<step>; older: <run>_val_<hash>_s<step> (arm's own prompt)
+    pattern = re.compile(re.escape(run) + r"_val_[0-9a-f]{8}(?:_stride\d+_(\w+))?_s(\d+)")
+    own = "empty" if "nocap" in run else "correct"
     curves: dict[tuple[str, str], dict[int, float]] = {}
     for name in sorted(os.listdir(root)):
         match = pattern.fullmatch(name)
@@ -73,7 +75,7 @@ def val_curve(root: Path, run: str) -> dict[tuple[str, str], dict[int, float]]:
                 values = [float(r["abs_rel"]) for r in csv.DictReader(handle)]
             space = path.name.removeprefix("eval_eval").removesuffix("_per_sample.csv").strip("_") or "raw"
             if values:
-                curves.setdefault((match[1], space), {})[int(match[2])] = st.mean(values)
+                curves.setdefault((match[1] or own, space), {})[int(match[2])] = st.mean(values)
     return curves
 
 

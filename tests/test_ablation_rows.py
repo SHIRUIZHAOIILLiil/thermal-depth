@@ -89,6 +89,14 @@ class AblationRowsTest(unittest.TestCase):
         self.assertIn("no val curve; other entries", out)
         self.assertIn("sd2_cap_s43_valfull_s8000", out)
 
+    def test_older_val_naming_is_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            for step, value in ((4000, .09), (8000, .08)):
+                write(root, f"sd2_cap_s43_val_c26a5859_s{step}", {"v0": (value, 3, .9)})
+            write(root, "sd2_cap_s43_test_aaaaaaaa_s8000_correct", {"d0": (.1, 2, .9)})
+            _, out = run([root])
+        self.assertIn("lowest AbsRel at s8000", out)
+
 
 if __name__ == "__main__":
     unittest.main()
