@@ -2,7 +2,8 @@
 
     bash slurm/ablation_rows.sh            # on Aire, login node
 
-Rows 2 and 4 are the ones to fill. Rows 1 and 3 are already published in
+Rows 2 and 4 are the ones to fill, plus the three two-seed caption-table arms that only have
+full-frame numbers. Rows 1 and 3 are already published in
 docs/RESULTS_20261011_ABLATION_CAPTION_DATA.md and are recomputed here as a check on the
 frame list and the files. Every test result found is printed, with its step and prompt; the
 script does not pick one. A root that cannot be read is reported, because an unreadable
@@ -30,6 +31,11 @@ RUNS = {  # ablation row -> training run
     2: "sd2_cap_s43",
     3: "sd2_cap_pct_logtn_s43",
     4: "sd2_cap_pct_logtn_img_l0100_s43",
+    # caption table, log line, two seeds (docs/RESULTS_20260921_LOG_LINE.md, full-frame only so far;
+    # seed 42 selected s16000, seed 43 s18000; caption seed 43 is row 3 above)
+    "caption s42": "sd2_cap_pct_logtn_s42",
+    "no caption s42": "sd2_nocap_pct_logtn_s42",
+    "no caption s43": "sd2_nocap_pct_logtn_s43",
 }
 KNOWN = {  # (row, env) -> step, official-subset AbsRel / RMSE / a1 already on record
     (1, "test_day"): (20000, .08260, 3.85975, .92163),
@@ -85,7 +91,7 @@ def report(roots: list[Path], official: dict[str, set[str]]) -> int:
         except OSError as error:
             print(f"[root] cannot read {root}: {error.strerror}")
     for row, run in RUNS.items():
-        print(f"\n=== row {row}: {run}")
+        print(f"\n=== {'row ' if isinstance(row, int) else ''}{row}: {run}")
         seen, covered = set(), set()
         for root in readable:
             for step, prompt, path in test_results(root, run):
