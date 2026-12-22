@@ -33,8 +33,8 @@ RUNS = {  # ablation row -> training run
     4: "sd2_cap_pct_logtn_img_l0100_s43",
     # caption table, log line, two seeds (docs/RESULTS_20260921_LOG_LINE.md, full-frame only so far;
     # seed 42 selected s16000, seed 43 s18000; caption seed 43 is row 3 above)
-    "caption s42": "sd2_cap_pct_logtn_s42",
-    "no caption s42": "sd2_nocap_pct_logtn_s42",
+    "caption s42": "sd2_cap_pct_logtn"  # seed 42 runs carry no suffix,
+    "no caption s42": "sd2_nocap_pct_logtn",
     "no caption s43": "sd2_nocap_pct_logtn_s43",
 }
 KNOWN = {  # (row, env) -> step, official-subset AbsRel / RMSE / a1 already on record
@@ -128,6 +128,7 @@ def report(roots: list[Path], official: dict[str, set[str]]) -> int:
                 print(f"  {env:<10} s{step:<6} {prompt:<8} {values[0]:.5f} / {values[1]:.4f} / {values[2]:.5f}"
                       f"  ({count}/{len(official[env])} frames, {space or 'raw'})  {note}")
         prompt = "empty" if "nocap" in run else "correct"
+        shown = False
         for root in readable:
             for (p_name, space), curve in val_curve(root, run).items():
                 if p_name != prompt or len(curve) < 2:
@@ -136,6 +137,16 @@ def report(roots: list[Path], official: dict[str, set[str]]) -> int:
                 print(f"  val ({prompt}, {space}): " + "  ".join(
                     f"s{k} {v:.5f}{'*' if k == best else ''}" for k, v in sorted(curve.items()))
                     + f"   -> lowest AbsRel at s{best}")
+                shown = True
+        if not shown:  # val kept under another name or elsewhere: show what exists, so it can be traced
+            for root in readable + [r.parent / "iris_ms2" for r in readable]:
+                try:
+                    other = [n for n in sorted(os.listdir(root))
+                             if n.startswith(run + "_") and "_test_" not in n]
+                except OSError:
+                    continue
+                if other:
+                    print(f"  no val curve; other entries in {root} ({len(other)}): {', '.join(other[:6])}")
         if covered != set(ENVS):
             print(f"  missing: {', '.join(e for e in ENVS if e not in covered)}")
             for root in readable:
