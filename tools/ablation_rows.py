@@ -167,7 +167,10 @@ def main() -> int:
     parser.add_argument("--eval-root", type=Path, nargs="+", required=True)
     args = parser.parse_args()
     from tools.run_ms2_supdepth_baselines import official_frames
+    print("[start] listing the official test frames ...", flush=True)
     official = {env: {f["id"] for f in official_frames(args.ms2_root, env, 10)} for env in ENVS}
+    print(f"[start] {', '.join(f'{e} {len(v)}' for e, v in official.items())}; scanning results "
+          "(reads every per-frame CSV, can take a few minutes)", flush=True)
     return report(args.eval_root, official)
 
 
