@@ -1,0 +1,75 @@
+# Full output of `bash slurm/ablation_rows.sh` on Aire (login3, account dwdh0363), 2026-12-22,
+# code at commit bc98502ea (unrounded official-subset means). Copied verbatim from the terminal;
+# the run printed to the screen only, nothing was written on Aire.
+# Columns: condition, step, prompt, AbsRel / RMSE (m) / delta1, frames used, alignment space.
+# (The "[start]" and "[root] cannot read .../from_sc23sz/runs/eval" lines were above this part of the paste.)
+
+=== row 1: sd2_nocap_s43
+  test_night s20000  empty    0.0883210 / 3.810062 / 0.9202695  (2292/2292 frames, raw)  matches record
+  test_rain  s20000  empty    0.1075137 / 4.638947 / 0.8753124  (2503/2503 frames, raw)  matches record
+  test_day   s20000  empty    0.0826041 / 3.859753 / 0.9216304  (2331/2332 frames, raw)  matches record
+  val (empty, raw): s4000 0.10064  s8000 0.09010  s12000 0.09145  s16000 0.08844  s20000 0.08748*   -> lowest AbsRel at s20000
+
+=== row 2: sd2_cap_s43
+  test_night s8000   correct  0.0856207 / 3.606120 / 0.9201007  (2292/2292 frames, raw)
+  test_night s8000   empty    0.0879719 / 3.677738 / 0.9136668  (2292/2292 frames, raw)
+  test_rain  s8000   correct  0.1085945 / 4.650475 / 0.8701121  (2503/2503 frames, raw)
+  test_rain  s8000   empty    0.1109269 / 4.696550 / 0.8643552  (2503/2503 frames, raw)
+  test_day   s8000   correct  0.0828235 / 3.856127 / 0.9179361  (2331/2332 frames, raw)
+  test_day   s8000   empty    0.0855934 / 3.951829 / 0.9110250  (2331/2332 frames, raw)
+  val (correct, raw): s4000 0.10111  s8000 0.08658*  s12000 0.08871  s16000 0.08696  s20000 0.08926   -> lowest AbsRel at s8000
+
+=== row 3: sd2_cap_pct_logtn_s43
+  test_night s18000  correct  0.0762605 / 2.639344 / 0.9481952  (2292/2292 frames, affine_invariant_log_space)  matches record
+  test_night s18000  empty    0.0787113 / 2.717572 / 0.9439634  (2292/2292 frames, affine_invariant_log_space)
+  test_night s18000  permuted 0.0762571 / 2.643838 / 0.9480890  (2292/2292 frames, affine_invariant_log_space)
+  test_rain  s18000  correct  0.0965438 / 3.537797 / 0.9098513  (2503/2503 frames, affine_invariant_log_space)  matches record
+  test_rain  s18000  empty    0.0995213 / 3.632627 / 0.9034914  (2503/2503 frames, affine_invariant_log_space)
+  test_rain  s18000  permuted 0.0969243 / 3.550952 / 0.9088319  (2503/2503 frames, affine_invariant_log_space)
+  test_day   s18000  correct  0.0736844 / 2.924032 / 0.9453025  (2331/2332 frames, affine_invariant_log_space)  matches record
+  test_day   s18000  empty    0.0758924 / 3.003071 / 0.9422686  (2331/2332 frames, affine_invariant_log_space)
+  test_day   s18000  permuted 0.0739012 / 2.931990 / 0.9449517  (2331/2332 frames, affine_invariant_log_space)
+  val (correct, affine_invariant_log_space): s2000 0.09572  s4000 0.08680  s6000 0.08673  s8000 0.08511  s10000 0.08254  s12000 0.08353  s14000 0.08139  s16000 0.08149  s18000 0.07903*  s20000 0.08159   -> lowest AbsRel at s18000
+
+=== row 4: sd2_cap_pct_logtn_img_l0100_s43
+  test_night s18000  correct  0.0708948 / 2.542973 / 0.9548782  (2292/2292 frames, affine_invariant_log_space)
+  test_rain  s18000  correct  0.0897413 / 3.346976 / 0.9227201  (2503/2503 frames, affine_invariant_log_space)
+  test_day   s18000  correct  0.0673136 / 2.709365 / 0.9536648  (2331/2332 frames, affine_invariant_log_space)
+  val (correct, affine_invariant_log_space): s2000 0.09241  s4000 0.08877  s6000 0.08328  s8000 0.08291  s10000 0.07962  s12000 0.08039  s14000 0.08050  s16000 0.07938  s18000 0.07852*  s20000 0.08446   -> lowest AbsRel at s18000
+
+=== caption s42: sd2_cap_pct_logtn
+  test_night s16000  correct  0.0765907 / 2.669389 / 0.9476102  (2292/2292 frames, affine_invariant_log_space)
+  test_night s16000  empty    0.0801024 / 2.793161 / 0.9413868  (2292/2292 frames, affine_invariant_log_space)
+  test_rain  s16000  correct  0.0966435 / 3.555438 / 0.9101291  (2503/2503 frames, affine_invariant_log_space)
+  test_rain  s16000  empty    0.1000482 / 3.680050 / 0.9030655  (2503/2503 frames, affine_invariant_log_space)
+  test_day   s16000  correct  0.0762385 / 2.984736 / 0.9428170  (2331/2332 frames, affine_invariant_log_space)
+  test_day   s16000  empty    0.0789667 / 3.100291 / 0.9382527  (2331/2332 frames, affine_invariant_log_space)
+  val (correct, affine_invariant_log_space): s2000 0.10210  s4000 0.08844  s6000 0.09102  s8000 0.08403  s10000 0.08619  s12000 0.08371  s14000 0.08423  s16000 0.07984*  s18000 0.08205  s20000 0.08179   -> lowest AbsRel at s16000
+
+=== no caption s42: sd2_nocap_pct_logtn
+  test_night s16000  empty    0.0779293 / 2.700368 / 0.9450753  (2292/2292 frames, affine_invariant_log_space)
+  test_rain  s16000  empty    0.1008706 / 3.694124 / 0.9013513  (2503/2503 frames, affine_invariant_log_space)
+  test_day   s16000  empty    0.0771186 / 3.032849 / 0.9406593  (2331/2332 frames, affine_invariant_log_space)
+  val (empty, affine_invariant_log_space): s2000 0.10387  s4000 0.09200  s6000 0.09369  s8000 0.08711  s10000 0.08771  s12000 0.08456  s14000 0.08523  s16000 0.08161*  s18000 0.08387  s20000 0.08649   -> lowest AbsRel at s16000
+
+=== no caption s43: sd2_nocap_pct_logtn_s43
+  test_night s18000  empty    0.0774697 / 2.684630 / 0.9451248  (2292/2292 frames, affine_invariant_log_space)
+  test_rain  s18000  empty    0.0977594 / 3.540994 / 0.9056616  (2503/2503 frames, affine_invariant_log_space)
+  test_day   s18000  empty    0.0746794 / 2.928114 / 0.9451750  (2331/2332 frames, affine_invariant_log_space)
+  val (empty, affine_invariant_log_space): s2000 0.09820  s4000 0.09144  s6000 0.08927  s8000 0.08830  s10000 0.08265  s12000 0.08498  s14000 0.08369  s16000 0.08447  s18000 0.08105*  s20000 0.08287   -> lowest AbsRel at s18000
+
+=== iris_l100_avg_decoder_v1: 1 tested run(s) ['run_mny3b0C6']
+  row 5 (averaged, caption)      test_day   0.0656798 / 2.632840 / 0.9556254  (2331/2332 frames)
+  row 5 (averaged, caption)      test_night 0.0695766 / 2.485850 / 0.9566267  (2292/2292 frames)
+  row 5 (averaged, caption)      test_rain  0.0890834 / 3.284607 / 0.9235238  (2503/2503 frames)
+  row 6 (final, caption)         test_day   0.0644557 / 2.541334 / 0.9567869  (2331/2332 frames)
+  row 6 (final, caption)         test_night 0.0682685 / 2.393970 / 0.9585532  (2292/2292 frames)
+  row 6 (final, caption)         test_rain  0.0880459 / 3.186868 / 0.9254019  (2503/2503 frames)
+
+=== iris_l100_nocap_avg_decoder_v1: 1 tested run(s) ['run_VuxaTQP1']
+  averaged, empty caption        test_day   0.0664324 / 2.669424 / 0.9545838  (2331/2332 frames)
+  averaged, empty caption        test_night 0.0701454 / 2.503008 / 0.9558665  (2292/2292 frames)
+  averaged, empty caption        test_rain  0.0891558 / 3.302845 / 0.9237870  (2503/2503 frames)
+  row 7 (final, empty caption)   test_day   0.0653765 / 2.579909 / 0.9559722  (2331/2332 frames)
+  row 7 (final, empty caption)   test_night 0.0688934 / 2.433492 / 0.9577445  (2292/2292 frames)
+  row 7 (final, empty caption)   test_rain  0.0881134 / 3.198206 / 0.9254837  (2503/2503 frames)
